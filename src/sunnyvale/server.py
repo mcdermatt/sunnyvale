@@ -30,11 +30,14 @@ from sunnyvale.providers.search import SearchProvider
 from sunnyvale.providers.stackoverflow import StackOverflowProvider
 from sunnyvale.providers.webpage import WebpageProvider
 from sunnyvale.providers.wikipedia import create_wikipedia_provider
+from sunnyvale.resources import register_resources_and_prompts
 from sunnyvale.security import SecretRedactingFilter
+from sunnyvale.services.knowledge import SQLiteKnowledgeStore
 from sunnyvale.services.research import ResearchService
 from sunnyvale.tools.browser import register_browser_tools
 from sunnyvale.tools.coding import register_coding_tools
 from sunnyvale.tools.core import register_core_tools
+from sunnyvale.tools.knowledge import register_knowledge_tools
 from sunnyvale.tools.research import register_research_tools
 
 logger = logging.getLogger("sunnyvale.server")
@@ -105,6 +108,7 @@ class SunnyvaleContext:
             docs=self.docs,
             science=self.science,
         )
+        self.knowledge = SQLiteKnowledgeStore(settings=settings)
         self.extra_closers: list[Any] = [self.browser.close]
 
     async def close(self) -> None:
@@ -150,6 +154,10 @@ def _build_mcp_server(
         )
     if "browser" in groups:
         register_browser_tools(mcp, browser_provider=ctx.browser)
+    if "knowledge" in groups:
+        register_knowledge_tools(mcp, knowledge_store=ctx.knowledge)
+
+    register_resources_and_prompts(mcp)
 
     @mcp.tool()
     async def list_capabilities() -> str:
@@ -195,6 +203,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
         "coding": _build_mcp_server("sunnyvale-coding", PROFILE_GROUPS["coding"], ctx),
         "research": _build_mcp_server("sunnyvale-research", PROFILE_GROUPS["research"], ctx),
         "browser": _build_mcp_server("sunnyvale-browser", PROFILE_GROUPS["browser"], ctx),
+        "knowledge": _build_mcp_server("sunnyvale-knowledge", PROFILE_GROUPS["knowledge"], ctx),
     }
 
     profile_paths: dict[str, str] = {
@@ -203,6 +212,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
         "coding": "/mcp/coding",
         "research": "/mcp/research",
         "browser": "/mcp/browser",
+        "knowledge": "/mcp/knowledge",
     }
 
     mcp_apps = {
@@ -254,7 +264,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
         )
 
     routes: list[Any] = [Route("/health", health, methods=["GET"])]
-    for k in ("core", "coding", "research", "browser", "default"):
+    for k in ("core", "coding", "research", "browser", "knowledge", "default"):
         routes.extend(mcp_apps[k].routes)
 
     app = Starlette(routes=routes, lifespan=lifespan)
