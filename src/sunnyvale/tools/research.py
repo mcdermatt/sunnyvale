@@ -9,6 +9,7 @@ from mcp.server.mcpserver import MCPServer
 from sunnyvale.providers.pdf import PDFProvider
 from sunnyvale.providers.science import ScienceProvider
 from sunnyvale.security import SecurityError
+from sunnyvale.services.research import ResearchService
 
 
 def register_research_tools(
@@ -16,8 +17,67 @@ def register_research_tools(
     *,
     science_provider: ScienceProvider,
     pdf_provider: PDFProvider,
+    research_service: ResearchService,
 ) -> None:
-    """Register scientific literature and PDF extraction tools."""
+    """Register scientific literature, PDF extraction, and high-level deterministic research tools."""
+
+    @mcp.tool()
+    async def research(
+        query: str,
+        sources: list[str] | None = None,
+        max_results: int = 10,
+        fetch_full_text: bool = False,
+        time_range: str | None = None,
+    ) -> str:
+        """High-level deterministic multi-source research: searches concurrently, deduplicates, ranks, and returns cited evidence.
+
+        Args:
+            query: Research question or topic.
+            sources: Subset of ['web', 'wikipedia', 'stackoverflow', 'github', 'science', 'docs']. Defaults to ['web', 'wikipedia', 'science'].
+            max_results: Max ranked results to return (1-20).
+            fetch_full_text: If true, concurrently fetches full text of the top 3 results.
+            time_range: Optional recency filter for web search ('day', 'week', 'month', 'year').
+        """
+        res = await research_service.research(
+            query,
+            sources=sources,
+            max_results=max_results,
+            fetch_full_text=fetch_full_text,
+            time_range=time_range,
+        )
+        return json.dumps(res, indent=2, ensure_ascii=False)
+
+    @mcp.tool()
+    async def research_coding(
+        query: str,
+        language: str | None = None,
+        max_results: int = 10,
+    ) -> str:
+        """High-level coding problem research across Stack Overflow, GitHub, and web concurrently."""
+        res = await research_service.research_coding(
+            query, language=language, max_results=max_results
+        )
+        return json.dumps(res, indent=2, ensure_ascii=False)
+
+    @mcp.tool()
+    async def research_science(
+        query: str,
+        max_results: int = 10,
+        year_from: int | None = None,
+    ) -> str:
+        """High-level scientific topic research combining arXiv, OpenAlex, Semantic Scholar, Crossref, and Wikipedia."""
+        res = await research_service.research_science(
+            query, max_results=max_results, year_from=year_from
+        )
+        return json.dumps(res, indent=2, ensure_ascii=False)
+
+    @mcp.tool()
+    async def compare_sources(urls: list[str], max_chars_per_url: int = 4500) -> str:
+        """Concurrently fetch up to 6 URLs and return structured side-by-side excerpts and metadata."""
+        res = await research_service.compare_sources(
+            urls, max_chars_per_url=max_chars_per_url
+        )
+        return json.dumps(res, indent=2, ensure_ascii=False)
 
     @mcp.tool()
     async def science_search(

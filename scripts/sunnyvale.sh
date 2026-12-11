@@ -38,6 +38,11 @@ cmd_install() {
   "$UV_BIN" sync --directory "$REPO_ROOT" --python 3.12 --extra dev
   echo "[sunnyvale] Installing Playwright Chromium browser..."
   "$UV_BIN" run --directory "$REPO_ROOT" playwright install chromium
+  if ! ldconfig -p 2>/dev/null | grep -q "libasound.so.2"; then
+    echo "[sunnyvale] Fetching user-space libasound.so.2 into data/libs (no sudo required)..."
+    mkdir -p "$DATA_DIR/libs"
+    (cd "$DATA_DIR/libs" && apt-get download libasound2t64 && dpkg-deb -x libasound2t64*.deb . && rm -f libasound2t64*.deb) || true
+  fi
   if ! has_docker; then
     echo "[sunnyvale] Docker not detected; installing local SearXNG runtime..."
     bash "$REPO_ROOT/scripts/install_searxng_local.sh"

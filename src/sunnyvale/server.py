@@ -16,11 +16,12 @@ from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.routing import Mount, Route
+from starlette.routing import Route
 
 from sunnyvale import __version__
 from sunnyvale.config import Settings, get_settings
 from sunnyvale.http_client import SafeHTTPClient
+from sunnyvale.providers.browser import BrowserProvider
 from sunnyvale.providers.docs import DocsProvider
 from sunnyvale.providers.github import GitHubProvider
 from sunnyvale.providers.pdf import PDFProvider
@@ -30,6 +31,8 @@ from sunnyvale.providers.stackoverflow import StackOverflowProvider
 from sunnyvale.providers.webpage import WebpageProvider
 from sunnyvale.providers.wikipedia import create_wikipedia_provider
 from sunnyvale.security import SecretRedactingFilter
+from sunnyvale.services.research import ResearchService
+from sunnyvale.tools.browser import register_browser_tools
 from sunnyvale.tools.coding import register_coding_tools
 from sunnyvale.tools.core import register_core_tools
 from sunnyvale.tools.research import register_research_tools
@@ -91,8 +94,18 @@ class SunnyvaleContext:
         self.docs = DocsProvider(self.http, self.search, self.webpage, settings)
         self.science = ScienceProvider(self.http, settings)
         self.pdf = PDFProvider(self.http, settings)
-        # Additional providers/services attached in later phases
-        self.extra_closers: list[Any] = []
+        self.browser = BrowserProvider(settings)
+        self.webpage.set_js_renderer(self.browser.render_html)
+        self.research = ResearchService(
+            search=self.search,
+            webpage=self.webpage,
+            wikipedia=self.wikipedia,
+            stackoverflow=self.stackoverflow,
+            github=self.github,
+            docs=self.docs,
+            science=self.science,
+        )
+        self.extra_closers: list[Any] = [self.browser.close]
 
     async def close(self) -> None:
         for closer in self.extra_closers:
@@ -133,7 +146,10 @@ def _build_mcp_server(
             mcp,
             science_provider=ctx.science,
             pdf_provider=ctx.pdf,
+            research_service=ctx.research,
         )
+    if "browser" in groups:
+        register_browser_tools(mcp, browser_provider=ctx.browser)
 
     @mcp.tool()
     async def list_capabilities() -> str:
@@ -178,11 +194,20 @@ def create_app(settings: Settings | None = None) -> Starlette:
         "core": _build_mcp_server("sunnyvale-core", PROFILE_GROUPS["core"], ctx),
         "coding": _build_mcp_server("sunnyvale-coding", PROFILE_GROUPS["coding"], ctx),
         "research": _build_mcp_server("sunnyvale-research", PROFILE_GROUPS["research"], ctx),
+        "browser": _build_mcp_server("sunnyvale-browser", PROFILE_GROUPS["browser"], ctx),
+    }
+
+    profile_paths: dict[str, str] = {
+        "default": "/mcp",
+        "core": "/mcp/core",
+        "coding": "/mcp/coding",
+        "research": "/mcp/research",
+        "browser": "/mcp/browser",
     }
 
     mcp_apps = {
         k: inst.streamable_http_app(
-            streamable_http_path="/",
+            streamable_http_path=profile_paths[k],
             stateless_http=True,
             transport_security=security,
             host=cfg.host,
@@ -228,13 +253,9 @@ def create_app(settings: Settings | None = None) -> Starlette:
             }
         )
 
-    routes: list[Any] = [
-        Route("/health", health, methods=["GET"]),
-        Mount("/mcp/core", app=mcp_apps["core"]),
-        Mount("/mcp/coding", app=mcp_apps["coding"]),
-        Mount("/mcp/research", app=mcp_apps["research"]),
-        Mount("/mcp", app=mcp_apps["default"]),
-    ]
+    routes: list[Any] = [Route("/health", health, methods=["GET"])]
+    for k in ("core", "coding", "research", "browser", "default"):
+        routes.extend(mcp_apps[k].routes)
 
     app = Starlette(routes=routes, lifespan=lifespan)
     if cfg.auth_token:
