@@ -21,11 +21,18 @@ from starlette.routing import Mount, Route
 from sunnyvale import __version__
 from sunnyvale.config import Settings, get_settings
 from sunnyvale.http_client import SafeHTTPClient
+from sunnyvale.providers.docs import DocsProvider
+from sunnyvale.providers.github import GitHubProvider
+from sunnyvale.providers.pdf import PDFProvider
+from sunnyvale.providers.science import ScienceProvider
 from sunnyvale.providers.search import SearchProvider
+from sunnyvale.providers.stackoverflow import StackOverflowProvider
 from sunnyvale.providers.webpage import WebpageProvider
 from sunnyvale.providers.wikipedia import create_wikipedia_provider
 from sunnyvale.security import SecretRedactingFilter
+from sunnyvale.tools.coding import register_coding_tools
 from sunnyvale.tools.core import register_core_tools
+from sunnyvale.tools.research import register_research_tools
 
 logger = logging.getLogger("sunnyvale.server")
 
@@ -79,6 +86,11 @@ class SunnyvaleContext:
         self.search = SearchProvider(self.http, settings)
         self.webpage = WebpageProvider(self.http, settings)
         self.wikipedia = create_wikipedia_provider(self.http, settings)
+        self.stackoverflow = StackOverflowProvider(self.http, settings)
+        self.github = GitHubProvider(self.http, settings)
+        self.docs = DocsProvider(self.http, self.search, self.webpage, settings)
+        self.science = ScienceProvider(self.http, settings)
+        self.pdf = PDFProvider(self.http, settings)
         # Additional providers/services attached in later phases
         self.extra_closers: list[Any] = []
 
@@ -108,6 +120,19 @@ def _build_mcp_server(
             search_provider=ctx.search,
             webpage_provider=ctx.webpage,
             wikipedia_provider=ctx.wikipedia,
+        )
+    if "coding" in groups:
+        register_coding_tools(
+            mcp,
+            stackoverflow_provider=ctx.stackoverflow,
+            github_provider=ctx.github,
+            docs_provider=ctx.docs,
+        )
+    if "research" in groups:
+        register_research_tools(
+            mcp,
+            science_provider=ctx.science,
+            pdf_provider=ctx.pdf,
         )
 
     @mcp.tool()
@@ -151,6 +176,8 @@ def create_app(settings: Settings | None = None) -> Starlette:
             f"sunnyvale ({default_profile})", PROFILE_GROUPS[default_profile], ctx
         ),
         "core": _build_mcp_server("sunnyvale-core", PROFILE_GROUPS["core"], ctx),
+        "coding": _build_mcp_server("sunnyvale-coding", PROFILE_GROUPS["coding"], ctx),
+        "research": _build_mcp_server("sunnyvale-research", PROFILE_GROUPS["research"], ctx),
     }
 
     mcp_apps = {
@@ -204,6 +231,8 @@ def create_app(settings: Settings | None = None) -> Starlette:
     routes: list[Any] = [
         Route("/health", health, methods=["GET"]),
         Mount("/mcp/core", app=mcp_apps["core"]),
+        Mount("/mcp/coding", app=mcp_apps["coding"]),
+        Mount("/mcp/research", app=mcp_apps["research"]),
         Mount("/mcp", app=mcp_apps["default"]),
     ]
 
