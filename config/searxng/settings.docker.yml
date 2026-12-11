@@ -1,0 +1,60 @@
+# SearXNG configuration for Docker Compose (internal 0.0.0.0:8080, host 127.0.0.1:8888)
+use_default_settings: true
+
+general:
+  debug: false
+  instance_name: "Sunnyvale SearXNG"
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "sunnyvale-docker-searxng-key-change-for-shared-use"
+  limiter: false
+  image_proxy: false
+  method: "GET"
+  port: 8080
+  bind_address: "0.0.0.0"
+
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 15.0
+  pool_connections: 64
+  pool_maxsize: 16
+  enable_http2: true
+
+engines:
+  - name: duckduckgo
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: google
+    disabled: false
+  - name: startpage
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: github
+    disabled: false
+  - name: stackoverflow
+    disabled: false
+  - name: arxiv
+    disabled: false
+  - name: bing news
+    disabled: false
+  - name: duckduckgo news
+    disabled: false
+  - name: brave.news
+    disabled: false
+  - name: bing images
+    disabled: false
+  - name: duckduckgo images
+    disabled: false

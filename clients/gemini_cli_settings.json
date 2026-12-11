@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sunnyvale": {
+      "httpUrl": "http://127.0.0.1:9000/mcp",
+      "headers": {}
+    },
+    "sunnyvale-core": {
+      "httpUrl": "http://127.0.0.1:9000/mcp/core",
+      "headers": {}
+    }
+  }
+}

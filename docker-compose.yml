@@ -1,0 +1,51 @@
+services:
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: sunnyvale-searxng
+    restart: unless-stopped
+    ports:
+      # Bound to localhost:8888 (avoiding 8080 used by llama-server)
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./config/searxng/settings.docker.yml:/etc/searxng/settings.yml:ro
+    environment:
+      - SEARXNG_BASE_URL=http://127.0.0.1:8888/
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  sunnyvale:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sunnyvale-mcp
+    restart: unless-stopped
+    depends_on:
+      searxng:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9000:9000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - SUNNYVALE_HOST=0.0.0.0
+      - SUNNYVALE_PORT=9000
+      - SUNNYVALE_SEARXNG_URL=http://searxng:8080
+      - SUNNYVALE_ALLOWED_HOSTS=127.0.0.1,localhost,[::1],sunnyvale
+    volumes:
+      - ./data:/app/data
+      - ./skills:/app/skills:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

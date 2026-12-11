@@ -1,0 +1,14 @@
+{
+  "description": "Generic Streamable HTTP MCP client configuration for Sunnyvale",
+  "transport": "streamable-http",
+  "endpoints": {
+    "default": "http://127.0.0.1:9000/mcp",
+    "core": "http://127.0.0.1:9000/mcp/core",
+    "coding": "http://127.0.0.1:9000/mcp/coding",
+    "research": "http://127.0.0.1:9000/mcp/research",
+    "browser": "http://127.0.0.1:9000/mcp/browser",
+    "knowledge": "http://127.0.0.1:9000/mcp/knowledge",
+    "health": "http://127.0.0.1:9000/health"
+  },
+  "optional_lan_auth_header": "Authorization: Bearer <SUNNYVALE_AUTH_TOKEN>"
+}

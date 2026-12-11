@@ -1,0 +1,61 @@
+# SearXNG configuration for Sunnyvale (localhost-only, JSON API enabled)
+use_default_settings: true
+
+general:
+  debug: false
+  instance_name: "Sunnyvale SearXNG"
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+server:
+  # Overridden automatically by local launcher or Docker environment if needed
+  secret_key: "sunnyvale-local-searxng-dev-key-change-for-shared-use"
+  limiter: false
+  image_proxy: false
+  method: "GET"
+  port: 8888
+  bind_address: "127.0.0.1"
+
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 15.0
+  pool_connections: 64
+  pool_maxsize: 16
+  enable_http2: true
+
+engines:
+  - name: duckduckgo
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: google
+    disabled: false
+  - name: startpage
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: github
+    disabled: false
+  - name: stackoverflow
+    disabled: false
+  - name: arxiv
+    disabled: false
+  - name: bing news
+    disabled: false
+  - name: duckduckgo news
+    disabled: false
+  - name: brave.news
+    disabled: false
+  - name: bing images
+    disabled: false
+  - name: duckduckgo images
+    disabled: false

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "sunnyvale": {
+      "type": "streamableHttp",
+      "url": "http://127.0.0.1:9000/mcp",
+      "disabled": false,
+      "autoApprove": [
+        "list_capabilities",
+        "web_search",
+        "read_webpage",
+        "wikipedia_search",
+        "wikipedia_article",
+        "wikipedia_section",
+        "stackoverflow_search",
+        "stackoverflow_question",
+        "github_search_repos",
+        "github_get_file",
+        "docs_resolve_library",
+        "docs_query",
+        "science_search",
+        "science_paper_details",
+        "knowledge_search",
+        "knowledge_get",
+        "knowledge_list"
+      ]
+    }
+  }
+}

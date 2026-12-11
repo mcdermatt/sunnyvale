@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sunnyvale"
+version = "0.1.0"
+description = "Persistent, self-hosted, model-agnostic MCP infrastructure for AI agents"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "mcp>=2.0.0,<3.0.0",
+    "starlette>=0.46.0",
+    "uvicorn[standard]>=0.34.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "trafilatura>=2.0.0",
+    "beautifulsoup4>=4.13.0",
+    "lxml>=5.3.0",
+    "pymupdf>=1.25.0",
+    "playwright>=1.50.0",
+    "pyyaml>=6.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.9.0",
+]
+
+[project.scripts]
+sunnyvale = "sunnyvale.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sunnyvale"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "integration: live network or service integration tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
