@@ -71,7 +71,7 @@ docker compose up -d
 ## Client Configuration
 
 Ready-to-use client templates are provided in [`clients/`](clients/):
-- **Cline (VS Code / WSL2)**: [`clients/cline_mcp_settings.json`](clients/cline_mcp_settings.json) — uses `"type": "streamableHttp"` pointing to `http://127.0.0.1:9000/mcp`.
+- **Cline (VS Code / WSL2)**: [`clients/cline_mcp_settings.json`](clients/cline_mcp_settings.json) — uses `"type": "streamableHttp"` pointing to `http://127.0.0.1:9000/mcp`. Setup, WSL-vs-Windows networking, and troubleshooting: [`docs/cline-vscode.md`](docs/cline-vscode.md).
 - **Gemini CLI**: [`clients/gemini_cli_settings.json`](clients/gemini_cli_settings.json)
 - **Generic MCP Clients**: [`clients/generic_mcp.json`](clients/generic_mcp.json)
 
